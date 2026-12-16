@@ -1,3 +1,5 @@
+![Local Video Montage — Agent Skill (FilmCraft · Local Whisper · FFmpeg)](assets/cover.jpg)
+
 # Local Video Montage Skill
 
 An open-source, agent-agnostic [Agent Skill](https://agentskills.io/specification) and local editing framework for turning raw video footage into polished Shorts, Reels, or edited montages **100% locally** using **FilmCraft MCP**, **Local Whisper MCP**, and **FFmpeg**.
