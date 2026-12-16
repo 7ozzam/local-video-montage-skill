@@ -8,6 +8,7 @@ WHISPER_VERSION="${WHISPER_VERSION:-1.2.0}"
 WHISPER_MODEL="${WHISPER_MODEL:-large-v3-turbo-q8_0}"
 ALLOWED_ROOTS="${LOCAL_WHISPER_ALLOWED_ROOTS:-$HOME}"
 SKIP_MODEL_DOWNLOAD="${SKIP_MODEL_DOWNLOAD:-0}"
+SKIP_MASRI_SKILL="${SKIP_MASRI_SKILL:-0}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -96,6 +97,27 @@ for PARENT in "$HOME/.claude/skills" "$HOME/.codex/skills" "$HOME/.cursor/skills
     ok "Linked $PARENT/local-video-montage -> $CANONICAL"
   fi
 done
+
+if [ "$SKIP_MASRI_SKILL" != "1" ]; then
+  step "5b. Installing companion masri-writing skill (Egyptian Arabic ASR cleanup & captions)"
+  MASRI_REPO="$MCP_ROOT/masri-writing-skill"
+  if [ ! -d "$MASRI_REPO" ]; then
+    git clone https://github.com/7ozzam/masri-writing-skill.git "$MASRI_REPO"
+  else
+    git -C "$MASRI_REPO" pull --ff-only
+  fi
+  CANONICAL_MASRI="$HOME/.agents/skills/masri-writing"
+  rm -rf "$CANONICAL_MASRI"
+  cp -R "$MASRI_REPO/skills/masri-writing" "$CANONICAL_MASRI"
+  ok "Canonical masri-writing installed at $CANONICAL_MASRI"
+  for PARENT in "$HOME/.claude/skills" "$HOME/.codex/skills" "$HOME/.cursor/skills" "$HOME/.config/opencode/skills"; do
+    if [ -d "$(dirname "$PARENT")" ]; then
+      mkdir -p "$PARENT"
+      ln -sfn "$CANONICAL_MASRI" "$PARENT/masri-writing"
+      ok "Linked $PARENT/masri-writing -> $CANONICAL_MASRI"
+    fi
+  done
+fi
 
 step "6. Registering shared MCP servers across installed clients"
 node - "$FC_BUNDLE" "$LW_BIN" "$ALLOWED_ROOTS" "$HOME" <<'EOF'

@@ -34,8 +34,9 @@ A repeatable, client-agnostic workflow for transforming raw camera footage into 
 | :--- | :--- | :--- |
 | **Local Transcription** | `local-whisper-mcp` (`whisper.cpp` Vulkan/Metal/CPU) | Timestamped JSON transcripts for cut planning & SRT captions (supports `language`, `hints`, GPU offload) |
 | **Video Engine & NLE** | FilmCraft (`filmcraft-cli`) + `filmcraft-mcp-server` | Frame-accurate trim, `motion` keyframes (pan/scale/rotation), Lumetri color looks, RTL/multilingual text, 112 transitions, audio DSP, `.fcproj` / `fcpxml` export |
-| **Media Decoding & Proxies** | `ffmpeg` | Enables `local-whisper-mcp` to read MP4/MOV/MKV directly, and creates fast low-res proxies for draft iteration |
+| **Media Decoding & Proxies** | `ffmpeg` | Enables `local-whisper-mcp` to read MP4/MOV/MKV directly, cleans noisy speech audio before ASR (`--clean-audio`), and creates fast low-res proxies for draft iteration |
 | **Batch Orchestration** | Node.js ≥ 20 | Runs the included helper scripts in `./scripts/` without MCP client timeout limits |
+| **Egyptian Arabic Linguistic Polish** *(recommended for Egyptian videos)* | [`masri-writing`](https://github.com/7ozzam/masri-writing-skill) skill | Generates pre-ASR Whisper hints, repairs Whisper phonetic mistakes in Egyptian transcripts without turning them into MSA, formats mobile captions, and writes punchy Egyptian hooks/beat titles |
 
 See [references/capabilities-and-setup.md](./references/capabilities-and-setup.md) for installation paths, environment variables (`LOCAL_WHISPER_ALLOWED_ROOTS`, `FILMCRAFT_CLI`), and registration for Antigravity, Claude Code, Claude Desktop, and Codex.
 
@@ -60,22 +61,33 @@ See [references/capabilities-and-setup.md](./references/capabilities-and-setup.m
    - **Check orientation:** Mobile/camera footage is sometimes stored sideways (e.g., 90° counterclockwise inside a `3840×2160` container).
    - **Map subjects:** Note where each speaker sits in the frame (e.g., Left speaker vs. Right speaker) and check for dead background space between them.
 
-### Phase 2 — Transcription & Beat Sheet
-1. Transcribe the raw video to **both** JSON (cut timestamps) and SRT (raw captions):
+### Phase 2 — High-Accuracy Transcription, Dialect Polish & Beat Sheet
+1. **Prepare pre-ASR hints (critical for dialect & proper nouns):**
+   - Before calling Whisper, list **5–8 short hints** (speaker names/nicknames, topic nouns, tricky dialect words, and English loanwords). If the video is in **Egyptian Arabic** and the **`masri-writing`** skill is available, follow its `references/transcript-and-captions.md` hints rules.
+2. **Transcribe with speech pre-cleaning for noisy rooms / heavy dialects:**
    ```bash
-   node scripts/transcribe.mjs "<video_path>" --lang ar --hints "ShowName,HostName,KeyTerm"
+   # Fast mode (clean studio audio):
+   node scripts/transcribe.mjs "<video_path>" --lang ar --hints "HostName,TopicTerm"
+
+   # High-accuracy Egyptian Arabic mode (FFmpeg speech denoise + large-v3 full model):
+   node scripts/transcribe.mjs "<video_path>" --preset egyptian --hints "حس,المريخ,البوصة,Mars Climate Orbiter"
    ```
-   - For **Arabic / Egyptian Arabic**, always set `--lang ar` (don't leave on `auto`) and supply `--hints` for host names, English technical loanwords, or niche terms.
-   - If quiet speech is clipped, re-run with `--no-vad`.
-2. Read the `.transcript.json` and divide the raw file into:
+   - `--clean-audio` (included in `--preset egyptian` and `--accurate`) extracts a 16 kHz mono WAV with `highpass=f=80,lowpass=f=7600,afftdn,loudnorm` before running Whisper, dramatically cutting café/room noise errors.
+   - Always pass explicit `--lang ar` for Arabic (never leave on `auto`). If quiet speech is clipped, add `--no-vad`.
+3. **Post-ASR Linguistic Cleanup (Mandatory for Egyptian Arabic when `masri-writing` is installed):**
+   - Activate the **`masri-writing`** skill (`references/transcript-and-captions.md`) and repair phonetic ASR mistakes in `<video>.transcript.json` → save as `<video>.transcript.cleaned.json`:
+     - Fix systematic Whisper confusions (`ص/س`, `ظ/ض/ز`, `د/ت`, word-boundary splits, mangled nouns/loanwords).
+     - **Keep every `start`/`end` timestamp untouched** and **never convert spoken Egyptian into formal MSA**.
+   - Use `<video>.transcript.cleaned.json` as the source of truth for beat planning, on-screen callouts, and synced `.srt` captions.
+4. Read the cleaned transcript and divide the raw file into:
    - **Discard:** Setup chatter, false starts, interruptions, outtakes.
    - **Clean Take(s):** Exact `[start, end]` range of the usable take.
    - **Beat / Speaker Table:** Break the clean take into numbered clips on every speaker switch or topic beat:
      - `start`, `end` (seconds in raw file)
      - `speaker` (e.g., `speaker_a` / `speaker_b` / `wide`)
      - `beat_role` (`hook`, `explanation`, `analogy`, `fact`, `reaction`, `punchline`)
-     - `callout_text` (optional short on-screen overlay)
-3. **Speaker Verification Check (Mandatory for 2+ speakers):**
+     - `callout_text` (optional short on-screen overlay — drafted with **`masri-writing`** for natural Egyptian hooks instead of stiff MSA headlines)
+5. **Speaker Verification Check (Mandatory for 2+ speakers):**
    - Render a frame 1–2 seconds into Clip 1 and Clip 2 and visually confirm which speaker's mouth/posture matches the speaker who opens Clip 1 (or ask the user once if ambiguous). **Never guess speaker-to-position mapping.**
 
 ### Phase 3 — Framing & Coordinate Calibration (0.5s Tests)
@@ -116,9 +128,9 @@ Author a single reusable JSON plan (see [examples/edit_plan.example.json](./exam
      2. Clip 2 (Speaker B switch framing)
      3. A mid-video beat callout (text legibility, RTL Arabic shaping, no edge clipping, no black bars)
    - Inspect every rendered PNG. If anything is cropped, reversed, or malformed, fix `edit_plan.json` and re-render before handing it to the user.
-2. Generate time-aligned `.srt` captions synchronized to the cut timeline:
+2. Generate time-aligned `.srt` captions synchronized to the cut timeline (preferring `<video>.transcript.cleaned.json` after `masri-writing` cleanup, with `--max-chars 38` for vertical mobile readability):
    ```bash
-   node scripts/align_srt.mjs "<video.transcript.json>" "<edit_plan.json>" "<output.srt>"
+   node scripts/align_srt.mjs "<video.transcript.cleaned.json>" "<edit_plan.json>" "<output.srt>" --max-chars 38
    ```
 3. Share the draft `.mp4` with the user for timing, pacing, and text review. Iterate on `edit_plan.json` until approved.
 

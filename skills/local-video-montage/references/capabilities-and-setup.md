@@ -15,6 +15,7 @@ This framework is designed to run **system-wide** (not locked to a single AI IDE
 | **FilmCraft** | ≥ 0.21.0 (`filmcraft-cli` + desktop app) | Open-source Rust video engine ([storytold/filmcraft](https://github.com/storytold/filmcraft/releases)) |
 | **FilmCraft MCP** | `jhonsu01/filmcraft-mcp-server` (`dist/bundle.cjs`) | 11 stdio tools driving `filmcraft-cli` |
 | **Local Whisper MCP** | `OrihuelaConde/local-whisper-mcp` (≥ v1.2.0) | Single native binary with Vulkan/Metal/CPU `whisper.cpp` runtimes |
+| **Masri Writing Skill** *(optional, for Egyptian Arabic)* | [`7ozzam/masri-writing-skill`](https://github.com/7ozzam/masri-writing-skill) | Pre-ASR hints, phonetic ASR transcript repair, mobile captions, and punchy Egyptian hooks |
 
 ---
 
@@ -174,7 +175,7 @@ Store the canonical skill in `~/.agents/skills/local-video-montage` (auto-discov
 4. **Local Whisper says "model is still downloading":**
    - Killing the stdio process cancels the background download. Always run `local-whisper-mcp download <model>` synchronously once before transcribing.
 5. **Egyptian Arabic / dialect accuracy tips:**
-   - Always pass `language: "ar"` (avoid `auto` on short noisy clips).
-   - Pass `hints` with host names, show names, and English technical terms used in the episode.
-   - Switch `--model large-v3` if `large-v3-turbo-q8_0` drops dialect nuances.
+   - Run `scripts/transcribe.mjs "<video>" --preset egyptian --hints "..."` — this applies FFmpeg speech pre-cleaning (`--clean-audio`), sets `--lang ar`, and uses the full `large-v3` model.
+   - Pass 5–8 short `--hints` (speaker names, topic nouns, tricky dialect words, and English loanwords) so Whisper avoids common phonetic misses.
+   - Run the **`masri-writing`** skill (`references/transcript-and-captions.md`) on the raw `.transcript.json` to repair phonetic confusions (`البوسة→البوصة`, `داهت→تاهت`, `بالزبط→بالظبط`, word-boundary splits) into `.transcript.cleaned.json` while keeping exact timestamps and authentic spoken Egyptian.
    - If you ever need specialized fine-tuned Hugging Face Egyptian Arabic Whisper models, `faster-whisper` (Python + CTranslate2 CUDA) can be plugged in as an alternate transcription backend producing the exact same `{ language, duration, segments: [{ start, end, text }] }` JSON schema consumed by `align_srt.mjs`.

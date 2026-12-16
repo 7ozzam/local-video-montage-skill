@@ -6,7 +6,7 @@ Works across **Antigravity**, **Claude Code**, **Claude Desktop**, **Codex**, **
 
 ## What It Does
 
-- **Local GPU transcription (`local-whisper-mcp`):** Transcribes audio & video files (including multilingual and dialectal Arabic / Egyptian Arabic) to timestamped JSON + SRT captions on your GPU (Vulkan / Metal) or CPU.
+- **Local GPU transcription + dialect polish (`local-whisper-mcp` + [`masri-writing`](https://github.com/7ozzam/masri-writing-skill)):** Pre-cleans noisy speech audio with FFmpeg (`--clean-audio`), transcribes on GPU (`large-v3-turbo-q8_0` or full `large-v3`), and pairs with `masri-writing` to repair Egyptian Arabic ASR phonetic errors, wrap mobile SRT captions (`--max-chars 38`), and write punchy Egyptian hooks while preserving exact timestamps.
 - **Visual inspection & take selection:** Audits raw footage (`get_media_info` + `render_frame`) to catch sideways rotation, map speakers accurately, discard false starts/banter, and build a beat-by-beat cut plan.
 - **Dynamic speaker-focused montage (`filmcraft-mcp-server`):** Calibrates per-speaker framing (no cropped faces or empty walls), adds slow keyframed zoom-ins, snappy transitions (`zoom_blur`, `whip`, `cross_dissolve`), RTL/Arabic beat callouts, Lumetri color looks, and audio cleanup (`speech_enhance`, `denoise`, `-14 LUFS`).
 - **Fast draft-first, final-export-once workflow:** Iterates fast with `--mode draft` (or FFmpeg low-res proxies), visually verifies frames, syncs `.srt` captions to the cut timeline, then renders full-quality `.mp4` + editable `.fcproj` & `.fcpxml` timelines via `--mode final`.
@@ -47,7 +47,8 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\mcp-servers\local-vid
 Optional flags:
 - `-AllowedRoots "C:\Users\$env:USERNAME;D:\;E:\"` — drives/folders Local Whisper is allowed to read (defaults to all local filesystem drives + user home).
 - `-WhisperModel "large-v3"` — pre-download a different Whisper model (default: `large-v3-turbo-q8_0`).
-- `-SkipModelDownload` — skip the ~874 MB model download during setup (it will download on first run).
+- `-SkipModelDownload` — skip the model download during setup (it will download on first run).
+- `-SkipMasriSkill` — skip installing the companion [`masri-writing`](https://github.com/7ozzam/masri-writing-skill) skill (installed by default across all 5 agent ecosystems for Egyptian Arabic transcript cleanup & hooks).
 
 #### macOS / Linux (Bash)
 ```bash

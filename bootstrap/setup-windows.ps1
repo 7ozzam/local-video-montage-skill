@@ -18,7 +18,8 @@ param(
   [string]$WhisperVersion = "1.2.0",
   [string]$WhisperModel = "large-v3-turbo-q8_0",
   [string]$AllowedRoots = "",
-  [switch]$SkipModelDownload
+  [switch]$SkipModelDownload,
+  [switch]$SkipMasriSkill
 )
 
 $ErrorActionPreference = "Stop"
@@ -150,6 +151,33 @@ foreach ($parent in $skillParents) {
       cmd /c mklink /J "$linkPath" "$canonicalSkill" | Out-Null
     }
     Write-Ok "Linked $linkPath -> $canonicalSkill"
+  }
+}
+
+if (-not $SkipMasriSkill) {
+  Write-Step "5b. Installing companion masri-writing skill (Egyptian Arabic ASR cleanup & captions)"
+  $masriRepo = Join-Path $McpRoot "masri-writing-skill"
+  if (-not (Test-Path $masriRepo)) {
+    git clone https://github.com/7ozzam/masri-writing-skill.git $masriRepo
+  } else {
+    git -C $masriRepo pull --ff-only
+  }
+  $masriSrc = Join-Path $masriRepo "skills\masri-writing"
+  $canonicalMasri = Join-Path $env:USERPROFILE ".agents\skills\masri-writing"
+  if (Test-Path (Join-Path $masriSrc "SKILL.md")) {
+    if (Test-Path $canonicalMasri) { Remove-Item $canonicalMasri -Recurse -Force }
+    Copy-Item -Path $masriSrc -Destination $canonicalMasri -Recurse -Force
+    Write-Ok "Canonical masri-writing installed at $canonicalMasri"
+    foreach ($parent in $skillParents) {
+      if (Test-Path (Split-Path $parent)) {
+        New-Item -ItemType Directory -Force -Path $parent | Out-Null
+        $linkPath = Join-Path $parent "masri-writing"
+        if (-not (Test-Path $linkPath)) {
+          cmd /c mklink /J "$linkPath" "$canonicalMasri" | Out-Null
+        }
+        Write-Ok "Linked $linkPath -> $canonicalMasri"
+      }
+    }
   }
 }
 
