@@ -1,0 +1,90 @@
+{
+  "source": "E:\\path\\to\\raw_video.mp4",
+  "proxy": null,
+  "output_dir": "E:\\path\\to\\output_folder",
+  "base_name": "episode_01",
+  "rotation": 90,
+  "speakers": {
+    "speaker_left": {
+      "label": "Host A (left side of upright frame)",
+      "position": [2400, 1080]
+    },
+    "speaker_right": {
+      "label": "Host B (right side of upright frame)",
+      "position": [1520, 1080]
+    },
+    "wide": {
+      "label": "Center 2-shot",
+      "position": [1920, 1080]
+    }
+  },
+  "style": {
+    "preset": "Social Vertical 1080×1920",
+    "draft_fps": 24,
+    "draft_quality": 45,
+    "final_fps": 30,
+    "final_quality": 85,
+    "color_preset": "Teal Shadows, Warm Skin",
+    "transition": "zoom_blur",
+    "transition_seconds": 0.2,
+    "audio_effects": [
+      { "effect": "speech_enhance" },
+      { "effect": "denoise", "params": { "amount": 25 } }
+    ],
+    "loudness_lufs": -14,
+    "interchange": ["fcpxml"]
+  },
+  "clips": [
+    {
+      "id": "clip_1_hook",
+      "start": 10.0,
+      "end": 17.5,
+      "speaker": "speaker_left",
+      "zoom_from": 110,
+      "zoom_to": 120,
+      "texts": [
+        {
+          "text": "عنوان الهوك هنا!",
+          "placement": "top",
+          "start": 0.2,
+          "duration": 3.5,
+          "size": 64,
+          "color": "#ffffff",
+          "stroke_color": "#000000",
+          "stroke_width": 6,
+          "shadow": true
+        }
+      ]
+    },
+    {
+      "id": "clip_2_explain",
+      "start": 17.5,
+      "end": 34.0,
+      "speaker": "speaker_right",
+      "zoom_from": 108,
+      "zoom_to": 120,
+      "texts": []
+    },
+    {
+      "id": "clip_3_punchline",
+      "start": 34.0,
+      "end": 39.0,
+      "speaker": "speaker_left",
+      "zoom_from": 114,
+      "zoom_to": 128,
+      "texts": [
+        {
+          "text": "الجملة الختامية!",
+          "placement": "top",
+          "start": 0.3,
+          "duration": 3.2,
+          "size": 70,
+          "color": "#ffcc00",
+          "stroke_color": "#000000",
+          "stroke_width": 6,
+          "shadow": true
+        }
+      ]
+    }
+  ]
+}
